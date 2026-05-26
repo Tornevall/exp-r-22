@@ -24,7 +24,11 @@ class ResursBank3_PreCore
         if (!empty($currentWcOrderId)) {
             // If there is a recent order but the customer is about to leave the checkout,
             // make sure the updatePaymentReference can rerun.
-            delete_post_meta($currentWcOrderId, 'updateResursReferenceSuccess');
+            if (function_exists('deleteResursOrderMetaData')) {
+                deleteResursOrderMetaData($currentWcOrderId, 'updateResursReferenceSuccess');
+            } else {
+                delete_post_meta($currentWcOrderId, 'updateResursReferenceSuccess');
+            }
         }
 
         $isCheckout = apply_filters('resursbank_location_last_checkout', $isCheckout);

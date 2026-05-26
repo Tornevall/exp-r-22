@@ -3,7 +3,7 @@
  * Plugin Name: Resurs Bank Payment Gateway for WooCommerce
  * Plugin URI: https://wordpress.org/plugins/resurs-bank-payment-gateway-for-woocommerce/
  * Description: Connects Resurs as a payment gateway for WooCommerce
- * WC Tested up to: 7.5.0
+ * WC Tested up to: 10.5.3
  * Version: 2.2.106
  * Author: Resurs Bank AB
  * Author URI: https://test.resurs.com/docs/display/ecom/WooCommerce
@@ -40,6 +40,19 @@ load_plugin_textdomain(
 function getOldRbVersionAppearance()
 {
     return true;
+}
+
+function declareResursWooCompatibility()
+{
+    if (!class_exists(\Automattic\WooCommerce\Utilities\FeaturesUtil::class)) {
+        return;
+    }
+
+    \Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility(
+        'custom_order_tables',
+        __FILE__,
+        true
+    );
 }
 
 function activateResursGatewayScripts()
@@ -84,6 +97,7 @@ function rb_option_update_watch($option, $old, $new)
 // Interference filters activated from wp-admin.
 add_filter('allow_resurs_run', 'allowResursRun', 10, 2);
 add_filter('prevent_resurs_run_on_post_type', 'resursPreventPostType', 10, 2);
+add_action('before_woocommerce_init', 'declareResursWooCompatibility');
 add_action('plugins_loaded', 'activateResursGatewayScripts');
 add_action('admin_notices', 'getRbAdminNotices');
 add_action('updated_option', 'rb_option_update_watch', 10, 3);

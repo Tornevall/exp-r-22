@@ -175,7 +175,7 @@ function woocommerce_gateway_resurs_bank_init()
                                             )
                                         );
                                     } else {
-                                        update_post_meta($purchaseFailOrderId, 'soft_purchase_denied', true);
+                                        setResursOrderMetaData($purchaseFailOrderId, 'soft_purchase_denied', true);
                                         $purchareFailOrder->update_status(
                                             'failed: denied',
                                             __(
@@ -184,7 +184,7 @@ function woocommerce_gateway_resurs_bank_init()
                                             )
                                         );
                                     }
-                                    update_post_meta($purchaseFailOrderId, 'soft_purchase_fail', true);
+                                    setResursOrderMetaData($purchaseFailOrderId, 'soft_purchase_fail', true);
                                     WC()->session->set('resursCreatePass', 0);
                                     $returnResult['success'] = true;
                                     $returnResult['errorString'] = 'Denied by Resurs';
@@ -1017,7 +1017,7 @@ function woocommerce_gateway_resurs_bank_init()
             );
 
             if (updateResursOrderBillingData($order, $request['paymentId'])) {
-                update_post_meta($order->get_id(), 'customerSynchronization', time());
+                setResursOrderMetaData($order->get_id(), 'customerSynchronization', time());
                 $order->add_order_note(
                     __(
                         '[Resurs Bank] Billing Address mismatched with customer data in getPayment. Customer has been updated.',
@@ -1027,7 +1027,7 @@ function woocommerce_gateway_resurs_bank_init()
             }
 
             // Entry logging by metadata.
-            update_post_meta($orderId, 'hasCallback' . $event_type, time());
+            setResursOrderMetaData($orderId, 'hasCallback' . $event_type, time());
 
             /**
              * Watch out for race conditions! We've queued the callback updates.
@@ -1049,7 +1049,7 @@ function woocommerce_gateway_resurs_bank_init()
 
                     if ($currentStatus !== 'cancelled') {
                         $optionReduceOrderStock = getResursOption('reduceOrderStock');
-                        $hasReduceStock = get_post_meta($orderId, 'hasReduceStock');
+                        $hasReduceStock = getResursOrderMetaData($orderId, 'hasReduceStock');
 
                         rbSimpleLogging(
                             sprintf(
@@ -1067,7 +1067,7 @@ function woocommerce_gateway_resurs_bank_init()
                                     'Metadata (hasReduceStock) is not yet set. This is the first time this ' .
                                     'part is reached.'
                                 );
-                                update_post_meta($orderId, 'hasReduceStock', time());
+                                setResursOrderMetaData($orderId, 'hasReduceStock', time());
                                 $order->add_order_note(
                                     __(
                                         '[Resurs Bank] Stock reducing requested to be handled by Resurs ' .
@@ -1957,7 +1957,7 @@ function woocommerce_gateway_resurs_bank_init()
             } else {
                 $preferredId = $this->flow->getPreferredPaymentId();
             }
-            update_post_meta($order_id, 'paymentId', $preferredId);
+            setResursOrderMetaData($order_id, 'paymentId', $preferredId);
 
             return $preferredId;
         }
@@ -2077,8 +2077,8 @@ function woocommerce_gateway_resurs_bank_init()
 
             if (!$hostedFlowBookingFailure && !empty($hostedFlowUrl)) {
                 $order->update_status('pending');
-                update_post_meta($order_id, 'paymentId', $preferredId);
-                update_post_meta($order_id, 'hosted_redirect_time', date('Y-m-d H:i:s', time()));
+                setResursOrderMetaData($order_id, 'paymentId', $preferredId);
+                setResursOrderMetaData($order_id, 'hosted_redirect_time', date('Y-m-d H:i:s', time()));
                 $order->add_order_note(
                     __(
                         '[Resurs Bank] Customer was redirected to finalize the purchase at Resurs Bank.',
@@ -2139,7 +2139,7 @@ function woocommerce_gateway_resurs_bank_init()
                 $storeId = apply_filters('resursbank_set_storeid', $storeIdTest);
                 if (!empty($storeId)) {
                     $this->flow->setStoreId($storeId);
-                    update_post_meta($order_id, 'resursStoreId', $storeId);
+                    setResursOrderMetaData($order_id, 'resursStoreId', $storeId);
                 }
 
                 $customerId = getResursWooCustomerId($order);
@@ -2184,12 +2184,12 @@ function woocommerce_gateway_resurs_bank_init()
             if (empty($bookedPaymentId)) {
                 $bookedStatus = 'FAILED';
             } else {
-                update_post_meta($order_id, 'paymentId', $bookedPaymentId);
+                setResursOrderMetaData($order_id, 'paymentId', $bookedPaymentId);
             }
 
             $return = [];
 
-            add_post_meta(
+            addResursOrderMetaData(
                 $order_id,
                 'orderBookStatus',
                 sprintf(
@@ -2235,7 +2235,7 @@ function woocommerce_gateway_resurs_bank_init()
                         $order->update_status('processing');
                     }
                     $optionReduceOrderStock = getResursOption('reduceOrderStock');
-                    $hasReduceStock = get_post_meta($order_id, 'hasReduceStock');
+                    $hasReduceStock = getResursOrderMetaData($order_id, 'hasReduceStock');
                     // This is not an actual callback. This is a function connected to process_payment.
                     resursEventLogger(
                         sprintf(
@@ -2253,7 +2253,7 @@ function woocommerce_gateway_resurs_bank_init()
                                 'Function %s executed. Plugin is set to handle stock reduction. ' .
                                 'Metadata (hasReduceStock) is not yet set. This is the first time this part is reached.'
                             );
-                            update_post_meta($order_id, 'hasReduceStock', time());
+                            setResursOrderMetaData($order_id, 'hasReduceStock', time());
                             if (isWooCommerce3()) {
                                 wc_reduce_stock_levels($order_id);
                             } else {
@@ -2284,7 +2284,7 @@ function woocommerce_gateway_resurs_bank_init()
                             'redirect' => $signingUrl,
                         ];
                     }
-                    update_post_meta($order_id, 'orderSignFailed', true);
+                    setResursOrderMetaData($order_id, 'orderSignFailed', true);
                     $order->update_status('failed');
                     wc_add_notice(
                         __(
@@ -2296,7 +2296,7 @@ function woocommerce_gateway_resurs_bank_init()
                     break;
                 case 'DENIED':
                     $order->update_status('failed');
-                    update_post_meta($order_id, 'orderDenied', true);
+                    setResursOrderMetaData($order_id, 'orderDenied', true);
                     wc_add_notice(
                         __(
                             'The payment can not complete. Please choose another payment method.',
@@ -2307,7 +2307,7 @@ function woocommerce_gateway_resurs_bank_init()
 
                     break;
                 case 'FAILED':
-                    update_post_meta($order_id, 'orderBookFailed', true);
+                    setResursOrderMetaData($order_id, 'orderBookFailed', true);
 
                     $order->update_status(
                         'failed',
@@ -2734,13 +2734,13 @@ function woocommerce_gateway_resurs_bank_init()
                                 );
                                 $returnResult['updatePaymentReferenceStatus'] = $updatePaymentReferenceStatus;
                                 if (!is_string($updatePaymentReferenceStatus) && (bool)$updatePaymentReferenceStatus === true) {
-                                    update_post_meta($_REQUEST['orderId'], 'paymentId', $_REQUEST['orderId']);
-                                    update_post_meta($_REQUEST['orderId'], 'paymentIdLast', $requestedPaymentId);
+                                    setResursOrderMetaData($_REQUEST['orderId'], 'paymentId', $_REQUEST['orderId']);
+                                    setResursOrderMetaData($_REQUEST['orderId'], 'paymentIdLast', $requestedPaymentId);
                                     $returnResult['success'] = true;
                                     $this->returnJsonResponse($returnResult, 200);
                                 } else {
-                                    update_post_meta($_REQUEST['orderId'], 'paymentId', $requestedPaymentId);
-                                    update_post_meta($_REQUEST['orderId'], 'paymentIdLast', $requestedPaymentId);
+                                    setResursOrderMetaData($_REQUEST['orderId'], 'paymentId', $requestedPaymentId);
+                                    setResursOrderMetaData($_REQUEST['orderId'], 'paymentIdLast', $requestedPaymentId);
 
                                     $returnResult['success'] = true;
                                     $this->returnJsonResponse($returnResult, 200);
@@ -2907,8 +2907,8 @@ function woocommerce_gateway_resurs_bank_init()
                                 $order->set_payment_method($omniClass);
                                 $order->set_address($wooBillingAddress, 'billing');
                                 $order->set_address($wooDeliveryAddress, 'shipping');
-                                update_post_meta($orderId, 'paymentId', $requestedPaymentId);
-                                update_post_meta($orderId, 'omniPaymentMethod', $omniPaymentMethod);
+                                setResursOrderMetaData($orderId, 'paymentId', $requestedPaymentId);
+                                setResursOrderMetaData($orderId, 'omniPaymentMethod', $omniPaymentMethod);
 
                                 $hasInternalErrors = false;
                                 $internalErrorMessage = null;
@@ -2921,11 +2921,11 @@ function woocommerce_gateway_resurs_bank_init()
                                 // If we experience successful order references here, the first
                                 // backend call may have failed.
                                 if (!is_string($updatePaymentReferenceStatus) && (bool)$updatePaymentReferenceStatus === true) {
-                                    update_post_meta($orderId, 'paymentId', $orderId);
-                                    update_post_meta($orderId, 'paymentIdLast', $requestedPaymentId);
+                                    setResursOrderMetaData($orderId, 'paymentId', $orderId);
+                                    setResursOrderMetaData($orderId, 'paymentIdLast', $requestedPaymentId);
                                 } else {
-                                    update_post_meta($orderId, 'paymentId', $requestedPaymentId);
-                                    update_post_meta($orderId, 'paymentIdLast', $requestedPaymentId);
+                                    setResursOrderMetaData($orderId, 'paymentId', $requestedPaymentId);
+                                    setResursOrderMetaData($orderId, 'paymentIdLast', $requestedPaymentId);
                                 }
                                 $returnResult['updatePaymentReferenceStatus'] = $updatePaymentReferenceStatus;
                             } else {
@@ -2952,7 +2952,7 @@ function woocommerce_gateway_resurs_bank_init()
                         // Making sure this data follows.
                         $omniClass = new WC_Gateway_ResursBank_Omni();
                         $order->set_payment_method($omniClass);
-                        update_post_meta($order->get_id(), 'omniPaymentMethod', $omniPaymentMethod);
+                        setResursOrderMetaData($order->get_id(), 'omniPaymentMethod', $omniPaymentMethod);
                         setResursPaymentMethodMeta($order->get_id());
                         $currentOrderStatus = $order->get_status();
                         // Going generic response, to make it possible to updateOrderReference on the fly
@@ -2981,8 +2981,8 @@ function woocommerce_gateway_resurs_bank_init()
                         if (!is_string($updatePaymentReferenceStatus) &&
                             (bool)$updatePaymentReferenceStatus === true
                         ) {
-                            update_post_meta($order->get_id(), 'paymentId', $order->get_id());
-                            update_post_meta($order->get_id(), 'paymentIdLast', $requestedPaymentId);
+                            setResursOrderMetaData($order->get_id(), 'paymentId', $order->get_id());
+                            setResursOrderMetaData($order->get_id(), 'paymentIdLast', $requestedPaymentId);
                         } else {
                             $order->add_order_note(
                                 sprintf(
@@ -2993,8 +2993,8 @@ function woocommerce_gateway_resurs_bank_init()
                                     $updatePaymentReferenceStatus
                                 )
                             );
-                            update_post_meta($order->get_id(), 'paymentId', $requestedPaymentId);
-                            update_post_meta($order->get_id(), 'paymentIdLast', $requestedPaymentId);
+                            setResursOrderMetaData($order->get_id(), 'paymentId', $requestedPaymentId);
+                            setResursOrderMetaData($order->get_id(), 'paymentIdLast', $requestedPaymentId);
                         }
 
                         $responseCode = $returnResult['errorCode'];
@@ -3101,8 +3101,8 @@ function woocommerce_gateway_resurs_bank_init()
                             $requestedPaymentId,
                             $requestedUpdateOrder
                         );
-                        update_post_meta($requestedUpdateOrder, 'updateResursReferenceSuccess', true);
-                        update_post_meta($requestedUpdateOrder, 'updateResursReferenceMessage', '');
+                        setResursOrderMetaData($requestedUpdateOrder, 'updateResursReferenceSuccess', true);
+                        setResursOrderMetaData($requestedUpdateOrder, 'updateResursReferenceMessage', '');
                         $order->add_order_note(
                             sprintf(
                                 __(
@@ -3135,12 +3135,12 @@ function woocommerce_gateway_resurs_bank_init()
                         } else {
                             $updatePaymentReferenceStatus = $e->getMessage();
                         }
-                        update_post_meta(
+                        setResursOrderMetaData(
                             $requestedUpdateOrder,
                             'updateResursReferenceSuccess',
                             false
                         );
-                        update_post_meta(
+                        setResursOrderMetaData(
                             $requestedUpdateOrder,
                             'updateResursReferenceMessage',
                             sprintf(
@@ -3266,7 +3266,7 @@ function woocommerce_gateway_resurs_bank_init()
                     $storeIdTest = !getResursFlag('STORE_ID') ? null : getResursFlag('STORE_ID');
                     $storeId = apply_filters('resursbank_set_storeid', $storeIdTest);
                     if (!empty($storeId)) {
-                        update_post_meta($order_id, 'resursStoreId', $storeId);
+                        setResursOrderMetaData($order_id, 'resursStoreId', $storeId);
                     }
 
                     if ($request['failInProgress'] == '1' ||
@@ -3290,7 +3290,7 @@ function woocommerce_gateway_resurs_bank_init()
                             ),
                             'error'
                         );
-                        update_post_meta($order_id, 'rcoOrderFailed', true);
+                        setResursOrderMetaData($order_id, 'rcoOrderFailed', true);
 
                         WC()->session->set('order_awaiting_payment', true);
                         $getRedirectUrl = wc_get_cart_url();
@@ -3412,13 +3412,13 @@ function woocommerce_gateway_resurs_bank_init()
             try {
                 /* So, if we passed through the above control, it's time to check out the status */
                 if ($bookedPaymentId) {
-                    update_post_meta($order_id, 'paymentId', $bookedPaymentId);
+                    setResursOrderMetaData($order_id, 'paymentId', $bookedPaymentId);
                 } else {
                     /* When things fail, and there is no id available (we should hopefully never get here, since we're making other controls above) */
                     $bookedStatus = 'DENIED';
                 }
 
-                add_post_meta(
+                addResursOrderMetaData(
                     $order_id,
                     'orderBookStatus',
                     sprintf(
@@ -3471,7 +3471,7 @@ function woocommerce_gateway_resurs_bank_init()
                     }
                 } elseif ($bookedStatus === 'DENIED') {
                     $order->update_status('failed');
-                    update_post_meta($order_id, 'orderDenied', true);
+                    setResursOrderMetaData($order_id, 'orderDenied', true);
                     wc_add_notice(
                         __(
                             'The payment can not complete. Please choose another payment method.',
@@ -3508,7 +3508,7 @@ function woocommerce_gateway_resurs_bank_init()
                 $getRedirectUrl = wc_get_cart_url();
             }
 
-            $hasAnnulment = get_post_meta($order->get_id(), 'hasAnnulment', true);
+            $hasAnnulment = getResursOrderMetaData($order->get_id(), 'hasAnnulment');
             if (!$getRedirectUrl || $hasAnnulment == '1') {
                 $getRedirectUrl = wc_get_cart_url();
             }
@@ -4283,7 +4283,7 @@ function woocommerce_gateway_resurs_bank_init()
         {
             $rbOrderId = wc_get_payment_id_by_order_id($orderId);
             if (!empty($rbOrderId)) {
-                $canIgnoreFrozen = (bool)get_post_meta($orderId, 'ignore_frozen', true);
+                $canIgnoreFrozen = (bool)getResursOrderMetaData($orderId, 'ignore_frozen');
 
                 try {
                     $ecomRequest = initializeResursFlow();
@@ -4323,7 +4323,7 @@ function woocommerce_gateway_resurs_bank_init()
             $order = new WC_Order($order_id);
             $payment_method = $order->get_payment_method();
 
-            $payment_id = get_post_meta($order->get_id(), 'paymentId', true);
+            $payment_id = getResursOrderMetaData($order->get_id(), 'paymentId');
             if (!(bool)preg_match('/resurs_bank/', $payment_method)) {
                 return;
             }
@@ -4334,13 +4334,13 @@ function woocommerce_gateway_resurs_bank_init()
 
             if (isset($_REQUEST['wc-api']) || isset($_REQUEST['cancel_order'])) {
                 if (isset($_REQUEST['isBack'])) {
-                    update_post_meta($order->get_id(), 'resursCancelUrl', 'backUrl/hosted');
+                    setResursOrderMetaData($order->get_id(), 'resursCancelUrl', 'backUrl/hosted');
                 }
                 if (isset($_REQUEST['isSimplified'])) {
-                    update_post_meta($order->get_id(), 'resursCancelUrl', 'backUrl/simplified');
+                    setResursOrderMetaData($order->get_id(), 'resursCancelUrl', 'backUrl/simplified');
                 }
                 if (isset($_REQUEST['isSimplifiedFail'])) {
-                    update_post_meta($order->get_id(), 'resursCancelUrl', 'failUrl/simplified');
+                    setResursOrderMetaData($order->get_id(), 'resursCancelUrl', 'failUrl/simplified');
                 }
                 return;
             }
@@ -4452,7 +4452,7 @@ function woocommerce_gateway_resurs_bank_init()
 
                     $flowErrorMessage = '';
 
-                    $canIgnoreFrozen = (bool)get_post_meta($order_id, 'ignore_frozen', true);
+                    $canIgnoreFrozen = (bool)getResursOrderMetaData($order_id, 'ignore_frozen');
                     $isFrozen = $resursFlow->isFrozen($payment);
 
                     if ($resursFlow->canDebit($payment) || $isFrozen) {
@@ -5534,17 +5534,12 @@ function woocommerce_gateway_resurs_bank_init()
     {
         global $post;
 
-        $postMeta = get_post_meta($post->ID);
+        $order = wc_get_order($post->ID);
+        $metaMethod = $order instanceof WC_Order ? $order->get_payment_method() : null;
         // Overrides the omniPaymentMethod that is only there for backward compatibility
         $newMethodInfo = getResursPaymentMethodMeta($post->ID);
-        if (isset($postMeta['_payment_method'])) {
-            $metaMethod = $postMeta['_payment_method'];
-            if (is_array($postMeta)) {
-                $metaMethod = array_pop($postMeta['_payment_method']);
-            }
-            if (!preg_match('/^resurs_bank_/', $metaMethod)) {
-                return;
-            }
+        if (!empty($metaMethod) && !preg_match('/^resurs_bank_/', $metaMethod)) {
+            return;
         }
 
         if ($column === 'resurs_order_id') {
@@ -5552,7 +5547,7 @@ function woocommerce_gateway_resurs_bank_init()
             echo $resursId;
         }
         if ($column === 'resurs_payment_method') {
-            $omniMethod = get_post_meta($post->ID, 'omniPaymentMethod');
+            $omniMethod = getResursOrderMetaData($post->ID, 'omniPaymentMethod', false);
             if (!empty($newMethodInfo)) {
                 echo $newMethodInfo;
                 return;
@@ -5913,7 +5908,7 @@ function resurs_no_debit_debited($instant = null)
  */
 function getPaymentInfo($order, $getPaymentId = '', $fallback = false)
 {
-    $resursPaymentIdLast = get_post_meta($order->get_id(), 'paymentIdLast', true);
+    $resursPaymentIdLast = getResursOrderMetaData($order->get_id(), 'paymentIdLast');
 
     $rb = initializeResursFlow();
     $checkTimeouts = (int)get_transient('resurs_connection_timeout');
@@ -5986,8 +5981,8 @@ function resurs_order_data_info($order = null, $orderDataInfoAfter = null)
     $orderInfoShown = true;
     $renderedResursData = '';
     $orderId = null;
-    $resursPaymentId = get_post_meta($order->get_id(), 'paymentId', true);
-    $resursMethodId = get_post_meta($order->get_id(), 'resursBankMetaPaymentMethod', true);
+    $resursPaymentId = getResursOrderMetaData($order->get_id(), 'paymentId');
+    $resursMethodId = getResursOrderMetaData($order->get_id(), 'resursBankMetaPaymentMethod');
     $orderId = $order->get_id();
     $externalEdit = (bool)getResursPaymentMethodMeta($orderId, 'resursLegacyWasExternallyUpdated');
     $hasNoResursOrder = false;
@@ -6019,9 +6014,9 @@ function resurs_order_data_info($order = null, $orderDataInfoAfter = null)
                     );
                 }
 
-                $checkoutPurchaseFailTest = get_post_meta($orderId, 'soft_purchase_fail', true);
-                $checkoutRcoPurchaseFailTest = get_post_meta($orderId, 'rcoOrderFailed', true);
-                $resursCancelUrlUsage = get_post_meta($orderId, 'resursCancelUrl', true);
+                $checkoutPurchaseFailTest = getResursOrderMetaData($orderId, 'soft_purchase_fail');
+                $checkoutRcoPurchaseFailTest = getResursOrderMetaData($orderId, 'rcoOrderFailed');
+                $resursCancelUrlUsage = getResursOrderMetaData($orderId, 'resursCancelUrl');
 
                 if ($checkoutPurchaseFailTest == '1') {
                     $errorMessage = __(
@@ -6107,7 +6102,7 @@ function resurs_order_data_info($order = null, $orderDataInfoAfter = null)
                 ';
 
         if (isset($resursPaymentInfo->fallback) && (bool)$resursPaymentInfo->fallback) {
-            $resursPaymentIdLast = get_post_meta($order->get_id(), 'paymentIdLast', true);
+            $resursPaymentIdLast = getResursOrderMetaData($order->get_id(), 'paymentIdLast');
 
             if (empty($resursPaymentIdLast)) {
                 $resursPaymentIdLast = sprintf(__(
@@ -6445,13 +6440,21 @@ function updateResursOrderBillingData($order, $resursPaymentRequest)
                     isset($resursPayment->customer->address->{$value}) &&
                     $billingAddress[$item] !== $resursPayment->customer->address->{$value}
                 ) {
-                    update_post_meta(
-                        $orderId,
-                        sprintf('_billing_%s', $item),
-                        $resursPayment->customer->address->{$value}
-                    );
+                    $setter = sprintf('set_billing_%s', $item);
+                    if (is_callable([$order, $setter])) {
+                        $order->{$setter}($resursPayment->customer->address->{$value});
+                    } else {
+                        setResursOrderMetaData(
+                            $orderId,
+                            sprintf('_billing_%s', $item),
+                            $resursPayment->customer->address->{$value}
+                        );
+                    }
                     $return = true;
                 }
+            }
+            if ($return) {
+                $order->save();
             }
         }
     }
@@ -6589,7 +6592,7 @@ function resurs_remove_order_item($item_id)
         $productQty = wc_get_order_item_meta($item_id, '_qty');
         $orderId = r_wc_get_order_id_by_order_item_id($item_id);
 
-        $resursPaymentId = get_post_meta($orderId, 'paymentId', true);
+        $resursPaymentId = getResursOrderMetaData($orderId, 'paymentId');
         // No need to continue if Resurs payment id is absent.
         if (!$resursPaymentId) {
             return;
@@ -6664,27 +6667,41 @@ function resurs_remove_order_item($item_id)
  */
 function wc_get_order_id_by_payment_id($paymentId = '')
 {
-    global $wpdb;
-    $order_id = $wpdb->get_var(
-        $wpdb->prepare(
-            "SELECT post_id FROM {$wpdb->prefix}postmeta WHERE meta_key = 'paymentId' and meta_value = '%s'",
-            $paymentId
-        )
+    if (empty($paymentId)) {
+        return null;
+    }
+
+    $orderIds = wc_get_orders(
+        [
+            'limit' => 1,
+            'return' => 'ids',
+            'type' => 'shop_order',
+            'meta_key' => 'paymentId',
+            'meta_value' => $paymentId,
+        ]
     );
-    $order_id_last = $wpdb->get_var(
-        $wpdb->prepare(
-            "SELECT post_id FROM {$wpdb->prefix}postmeta WHERE meta_key = 'paymentIdLast' and meta_value = '%s'",
-            $paymentId
-        )
-    );
+    $orderId = array_shift($orderIds);
 
     // If updateOrderReference-setting is enabled, also look for a prior variable, to track down the
     // correct order based on the metadata tag paymentIdLast
-    if (getResursOption('postidreference') && !empty($order_id_last) && empty($order_id)) {
-        return $order_id_last;
+    if (getResursOption('postidreference') && empty($orderId)) {
+        $orderIdsLast = wc_get_orders(
+            [
+                'limit' => 1,
+                'return' => 'ids',
+                'type' => 'shop_order',
+                'meta_key' => 'paymentIdLast',
+                'meta_value' => $paymentId,
+            ]
+        );
+        $orderIdLast = array_shift($orderIdsLast);
+
+        if (!empty($orderIdLast)) {
+            return $orderIdLast;
+        }
     }
 
-    return $order_id;
+    return $orderId ?: null;
 }
 
 /**
@@ -6696,15 +6713,15 @@ function wc_get_order_id_by_payment_id($paymentId = '')
  */
 function wc_get_payment_id_by_order_id($orderId = '')
 {
-    global $wpdb;
-    $order_id = $wpdb->get_var(
-        $wpdb->prepare(
-            "SELECT meta_value FROM {$wpdb->prefix}postmeta WHERE meta_key = 'paymentId' and post_id = '%s'",
-            $orderId
-        )
-    );
+    $order = wc_get_order($orderId);
 
-    return $order_id;
+    if (!($order instanceof WC_Order)) {
+        return null;
+    }
+
+    $paymentId = $order->get_meta('paymentId', true);
+
+    return !empty($paymentId) ? $paymentId : null;
 }
 
 /**
@@ -7463,7 +7480,66 @@ function getResursPaymentMethodModelPath()
  */
 function getResursUpdatePaymentReferenceResult($id)
 {
-    return (bool)get_post_meta($id, 'updateResursReferenceSuccess');
+    return (bool)getResursOrderMetaData($id, 'updateResursReferenceSuccess');
+}
+
+/**
+ * @param int $id
+ * @param string $key
+ * @param bool $single
+ * @return mixed
+ */
+function getResursOrderMetaData($id, $key, $single = true)
+{
+    $order = wc_get_order($id);
+
+    if ($order instanceof WC_Order) {
+        return $order->get_meta($key, $single);
+    }
+
+    return get_post_meta($id, $key, $single);
+}
+
+/**
+ * @param int $id
+ * @param string $key
+ * @param mixed $value
+ * @param bool $unique
+ */
+if (!function_exists('addResursOrderMetaData')) {
+    function addResursOrderMetaData($id, $key, $value, $unique = false)
+    {
+        $order = wc_get_order($id);
+
+        if ($order instanceof WC_Order) {
+            $order->add_meta_data($key, $value, $unique);
+            $order->save();
+
+            return;
+        }
+
+        add_post_meta($id, $key, $value, $unique);
+    }
+}
+
+/**
+ * @param int $id
+ * @param string $key
+ */
+if (!function_exists('deleteResursOrderMetaData')) {
+    function deleteResursOrderMetaData($id, $key)
+    {
+        $order = wc_get_order($id);
+
+        if ($order instanceof WC_Order) {
+            $order->delete_meta_data($key);
+            $order->save();
+
+            return;
+        }
+
+        delete_post_meta($id, $key);
+    }
 }
 
 /**
@@ -7475,6 +7551,7 @@ function getResursUpdatePaymentReferenceResult($id)
 function setResursPaymentMethodMeta($id, $methodName = '', $key = 'resursBankMetaPaymentMethod', $value = '')
 {
     if ($id > 0) {
+        $order = wc_get_order($id);
         $storedVatData = [
             'coupons_include_vat' => getResursOption('coupons_include_vat'),
         ];
@@ -7489,38 +7566,35 @@ function setResursPaymentMethodMeta($id, $methodName = '', $key = 'resursBankMet
             // We also want to set the payment method type at payment levels.
             $method = $flow->getPaymentMethodSpecific($paymentMethodName);
             if (isset($method->type) && !empty($method->type)) {
-                update_post_meta(
-                    $id,
-                    'resursBankMetaPaymentMethodType',
-                    $method->type
-                );
+                if ($order instanceof WC_Order) {
+                    $order->update_meta_data('resursBankMetaPaymentMethodType', $method->type);
+                } else {
+                    update_post_meta($id, 'resursBankMetaPaymentMethodType', $method->type);
+                }
             }
             if (isset($method->specificType) && !empty($method->specificType)) {
-                update_post_meta(
-                    $id,
-                    'resursBankMetaPaymentMethodSpecificType',
-                    $method->specificType
-                );
+                if ($order instanceof WC_Order) {
+                    $order->update_meta_data('resursBankMetaPaymentMethodSpecificType', $method->specificType);
+                } else {
+                    update_post_meta($id, 'resursBankMetaPaymentMethodSpecificType', $method->specificType);
+                }
             }
         } catch (Exception $e) {
             // Silently ignore API calls if they don't work at this moment.
         }
 
-        update_post_meta(
-            $id,
-            'resursBankMetaPaymentMethod',
-            $paymentMethodName
-        );
-        update_post_meta(
-            $id,
-            'resursBankMetaPaymentStoredVatData',
-            serialize($storedVatData)
-        );
-        update_post_meta(
-            $id,
-            'resursBankPaymentFlow',
-            getResursOption('flowtype')
-        );
+        if ($order instanceof WC_Order) {
+            $order->update_meta_data('resursBankMetaPaymentMethod', $paymentMethodName);
+            $order->update_meta_data('resursBankMetaPaymentStoredVatData', serialize($storedVatData));
+            $order->update_meta_data('resursBankPaymentFlow', getResursOption('flowtype'));
+            $order->save();
+
+            return;
+        }
+
+        update_post_meta($id, 'resursBankMetaPaymentMethod', $paymentMethodName);
+        update_post_meta($id, 'resursBankMetaPaymentStoredVatData', serialize($storedVatData));
+        update_post_meta($id, 'resursBankPaymentFlow', getResursOption('flowtype'));
     }
 }
 
@@ -7531,11 +7605,16 @@ function setResursPaymentMethodMeta($id, $methodName = '', $key = 'resursBankMet
  */
 function setResursOrderMetaData($id, $key, $value)
 {
-    update_post_meta(
-        $id,
-        $key,
-        $value
-    );
+    $order = wc_get_order($id);
+
+    if ($order instanceof WC_Order) {
+        $order->update_meta_data($key, $value);
+        $order->save();
+
+        return;
+    }
+
+    update_post_meta($id, $key, $value);
 }
 
 /**
@@ -7546,7 +7625,7 @@ function setResursOrderMetaData($id, $key, $value)
 function getResursPaymentMethodMeta($id, $key = 'resursBankMetaPaymentMethod')
 {
     $return = '';
-    $metaMethodTest = get_post_meta($id, $key);
+    $metaMethodTest = getResursOrderMetaData($id, $key, false);
     if (is_array($metaMethodTest)) {
         // If metadata contains more than one entry, return them all commaseparated.
         if (count($metaMethodTest) > 1) {
